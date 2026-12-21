@@ -1165,7 +1165,7 @@ function parseQuoteVar(full,v){
 }
 async function loadQuotes(fulls){
   const need=[...new Set(fulls.filter(f=>/^(sh|sz|bj)\d{6}$/.test(f)))];
-  if(!need.length)return;
+  if(!need.length)return true;
   /* 收盘后：报价已定格，直接读当日缓存，不再发网络请求 */
   const mb=marketBucket();
   if(mb.persist){
@@ -1174,7 +1174,7 @@ async function loadQuotes(fulls){
       let hit=0;
       need.forEach(f=>{const q=dc.quotes[f];if(q&&q.date===mb.label){QUOTE.set(f,q);
         if(/^(sh|sz|bj)\d{6}$/.test(f))rememberName(f.slice(2),q.name||'');hit++}});
-      if(hit===need.length)return;
+      if(hit===need.length)return true;
     }
   }
   await new Promise(res=>{
@@ -1186,8 +1186,10 @@ async function loadQuotes(fulls){
     need.forEach(f=>{try{delete window['v_'+f]}catch(_){window['v_'+f]=undefined}});
     document.head.appendChild(s);
   });
+  let got=0;
   need.forEach(f=>{
     const q=parseQuoteVar(f,window['v_'+f]);
+    if(q)got++;
     try{delete window['v_'+f]}catch(_){window['v_'+f]=undefined}
   });
   /* 收盘后把报价落盘，供当日后续刷新复用 */
@@ -1197,6 +1199,7 @@ async function loadQuotes(fulls){
     need.forEach(f=>{const q=QUOTE.get(f);if(q)base.quotes[f]={...q,name:NAME_CACHE.get(f.slice(2))||''}});
     writeMktCache(base.bucket,base.klines,base.quotes);
   }
+  return got===need.length;
 }
 
 /* ---------- 基准指数实时条（盘中每 15 秒刷新点位/涨跌幅） ---------- */
@@ -1233,21 +1236,23 @@ function renderIdxBar(){
        `<span class="px ${cls}">${q&&q.price!=null?fmt(q.price,2):'—'}</span>`+
        `<span class="pc ${cls}">${q&&q.pct!=null?pct(q.pct):''}</span></span>`;
   });
-  h+=`<span class="tm">${latest?'指数更新 '+hmsOf(latest)+' · 盘中自动刷新':'盘中自动刷新'}</span>`;
+  const secs=Math.round(refreshIntervalMs()/1000);
+  const stTxt=refreshFail>=REFRESH_FAIL_LIMIT?`连续失败 ${refreshFail} 次，已降频为每 ${secs} 秒刷新`:`每 ${secs} 秒自动刷新`;
+  h+=`<span class="tm">${latest?'指数更新 '+hmsOf(latest)+' · ':''}${stTxt}</span>`;
   box.innerHTML=h;
 }
 let idxLiveBusy=false;
 async function refreshIdxLive(){
-  if(idxLiveBusy||document.hidden||!inTradingWindow())return;
+  if(idxLiveBusy||document.hidden||!inTradingWindow())return true;
   const list=idxCodesShown();
-  if(!list.length)return;
-  idxLiveBusy=true;
+  if(!list.length)return true;
+  idxLiveBusy=true;let ok=true;
   try{
-    await loadQuotes(list);
-    syncIndexIntoData();
-    renderIdxBar();
-  }catch(e){}
+    ok=await loadQuotes(list);
+    if(ok){syncIndexIntoData();renderIdxBar();}
+  }catch(e){ok=false}
   idxLiveBusy=false;
+  return ok;
 }
 
 /* ---------- 行情名称联想（腾讯 smartbox JSONP，分隔符 ^ / ;） ---------- */
@@ -1451,15 +1456,16 @@ async function loadOne(code,force=false){
 }
 let loading=false;
 async function refreshData(force=false){
-  if(loading)return;loading=true;
+  if(loading)return true;loading=true;
   $('loading').innerHTML='<span class="spin"></span>'+(mktAllCached()?'正在读取本地缓存并计算…':'正在拉取行情并计算…');
   $('loading').style.display='block';$('btnRefresh').disabled=true;
   renderTable();renderWarn();   // 立即占位，避免首屏空白
   const idxCodes=[...new Set(POOL.map(c=>detectBoard(c)&&detectBoard(c).indexCode).filter(Boolean))];
   /* 监控名单 / 实时报价 / 指数K线 三者并行，缩短等待 */
+  let quotesOk=true;
   await Promise.all([
     WATCH.size?Promise.resolve():loadWatch().then(w=>{if(w&&w.size)WATCH=w}).catch(()=>{}),
-    loadQuotes([...POOL.map(fullCode),...idxCodes]).catch(()=>{}),
+    loadQuotes([...POOL.map(fullCode),...idxCodes]).then(r=>{quotesOk=r!==false}).catch(()=>{quotesOk=false}),
     ...idxCodes.map(c=>getKline(c,force).catch(()=>{}))
   ]);
   loadNames(POOL);
@@ -1474,17 +1480,33 @@ async function refreshData(force=false){
   $('upd').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
   renderTable();renderWarn();
   loading=false;
+  const anyReady=[...POOL].some(c=>{const d=DATA.get(c);return d&&d.phase==='ready'});
+  return quotesOk&&anyReady;
 }
 function tickMkt(){
   const on=inTradingWindow();
   $('mktDot').classList.toggle('off',!on);
   $('mktTxt').textContent=on?'交易时段':'非交易时段';
 }
-setInterval(()=>{
+/* 自动刷新调度：统一每 15 秒一次（表格与指数同一节奏）；连续失败自动降频到 120 秒，成功一次即恢复 */
+const REFRESH_BASE_MS=15000,REFRESH_SLOW_MS=120000,REFRESH_FAIL_LIMIT=3;
+let refreshFail=0,refreshTimer=null;
+function refreshIntervalMs(){return refreshFail>=REFRESH_FAIL_LIMIT?REFRESH_SLOW_MS:REFRESH_BASE_MS}
+function refreshTick(){
   tickMkt();
-  if($('autoRef').checked&&inTradingWindow()&&!document.hidden&&POOL.length)refreshData(true);
-},60000);
-setInterval(refreshIdxLive,15000);   // 基准指数点位/涨跌幅盘中实时刷新
+  if(!inTradingWindow()||document.hidden||!POOL.length){refreshFail=0;return Promise.resolve(null)}
+  const job=$('autoRef').checked?refreshData(true):refreshIdxLive();
+  return Promise.resolve(job).then(ok=>ok!==false).catch(()=>false);
+}
+async function autoRefreshLoop(){
+  clearTimeout(refreshTimer);
+  let ok=null;
+  try{ok=await refreshTick()}catch(_){ok=false}
+  if(ok===false)refreshFail++;else refreshFail=0;
+  renderIdxBar();
+  refreshTimer=setTimeout(autoRefreshLoop,refreshIntervalMs());
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoRefreshLoop();});
 
 /* ---------- 对比表 ---------- */
 function cellCls(d){
@@ -1892,6 +1914,7 @@ $('preFile').addEventListener('change',async e=>{
   renderWarn();
   if(!POOL.length)loadQuotes(idxCodesShown()).then(()=>renderIdxBar()).catch(()=>{});
   if(POOL.length)refreshData();
+  autoRefreshLoop();
 })();
 </script>
 </body>
