@@ -107,11 +107,11 @@ thead th .today{display:inline-block;margin-left:3px;padding:0 3px;border-radius
 tbody tr:hover{background:#fafbfc}
 td.l,th.l{text-align:left}
 td.code{font-family:var(--mono);font-weight:600;color:var(--accent);cursor:pointer}
-.stockcell{position:sticky;left:0;background:#fff;z-index:1;min-width:146px;white-space:normal;vertical-align:middle}
-.stockcell .sn{display:inline-block;font-size:15px;font-weight:700;line-height:1.3;color:var(--ink);cursor:pointer;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.stockcell{position:sticky;left:0;background:#fff;z-index:1;width:140px;min-width:140px;max-width:140px;white-space:normal;vertical-align:middle}
+.stockcell .sn{display:inline-block;font-size:15px;font-weight:700;line-height:1.3;color:var(--ink);cursor:pointer;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .stockcell .sn:hover{color:var(--accent)}
-.stockcell .sc{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);line-height:1.4;cursor:pointer}
-.stockcell .sp{font-family:var(--mono);font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;margin-top:1px}
+.stockcell .sc{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);line-height:1.4;cursor:pointer;padding-left:6px}
+.stockcell .sp{font-family:var(--mono);font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;margin-top:1px;padding-left:6px}
 .stockcell .sp .sclose{display:block;color:var(--ink3);font-weight:500}
 .stockcell .sp .spct{display:block}
 .stockcell .rowdel{position:absolute;top:7px;right:4px;margin:0;padding:2px 5px}
@@ -221,8 +221,10 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   th,td{padding:6px 6px}
   thead th{font-size:11px}
   thead th .d{font-size:9.5px}
-  .stockcell{min-width:116px;max-width:128px;padding:6px 18px 5px 6px!important;box-shadow:2px 0 6px rgba(15,23,42,.06)}
-  .stockcell .sn{font-size:13px;max-width:96px}
+  .stockcell{width:108px;min-width:108px;max-width:108px;padding:6px 16px 5px 6px!important;box-shadow:2px 0 6px rgba(15,23,42,.06)}
+  .stockcell .sn{font-size:13px;max-width:86px}
+  .stockcell .sc,.stockcell .sp{padding-left:5px}
+  thead .stockcell .d{display:none}
   .stockcell .sc,.stockcell .sp{font-size:9.5px}
   .stockcell .rowdel{top:4px;right:2px;padding:2px 5px}
   td.nm{max-width:94px}
@@ -262,7 +264,8 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   table{font-size:11.5px}
   td.g{min-width:58px}
   .gsmall,.graw{font-size:9px}
-  .stockcell{min-width:112px;max-width:120px}
+  .stockcell{width:104px;min-width:104px;max-width:104px}
+  .stockcell .sn{max-width:82px}
 }
 /* 触摸设备：HTML5 拖拽不可用，隐藏拖动手柄避免误导 */
 @media(hover:none) and (pointer:coarse){
@@ -291,8 +294,9 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   thead th{font-size:13.5px}
   thead th .d{font-size:11.5px}
   td.g{min-width:88px}
-  .stockcell{min-width:168px}
-  .stockcell .sn{font-size:17px;max-width:150px}
+  .stockcell{width:160px;min-width:160px;max-width:160px}
+  .stockcell .sn{font-size:17px;max-width:130px}
+  .stockcell .sc,.stockcell .sp{padding-left:7px}
   .stockcell .sc,.stockcell .sp{font-size:12.5px}
   .gsmall,.graw{font-size:11.5px}
   .pill{font-size:12px;padding:3px 10px}
@@ -325,8 +329,8 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   thead th{font-size:15px}
   thead th .d{font-size:12.5px}
   td.g{min-width:100px}
-  .stockcell{min-width:190px}
-  .stockcell .sn{font-size:19px;max-width:170px}
+  .stockcell{width:182px;min-width:182px;max-width:182px}
+  .stockcell .sn{font-size:19px;max-width:148px}
   .stockcell .sc,.stockcell .sp{font-size:13.5px}
   .gsmall,.graw{font-size:12.5px}
   .pill{font-size:13px}
