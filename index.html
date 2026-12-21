@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>异动对比计算器 · A股异动监管测算</title>
 <style>
 :root{
@@ -93,6 +93,7 @@ tr.dragging td{background:#eef2f7!important}
 .idxbar .ib .px{font-family:var(--mono);font-weight:700}
 .idxbar .ib .pc{font-family:var(--mono);font-size:11px;font-weight:600}
 .idxbar .tm{color:var(--ink3);font-size:11px}
+.mscroll{display:none;font-size:11px;color:var(--ink3);text-align:center;margin:0 0 6px}
 
 /* ---------- 对比表 ---------- */
 .tblwrap{overflow:auto;border:1px solid var(--line);border-radius:11px;background:#fff}
@@ -169,11 +170,92 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
 .empty{text-align:center;color:var(--ink3);padding:44px 20px;font-size:13px}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* ---------- 移动端适配 ---------- */
 @media(max-width:820px){
-  .wrap{padding:0 12px}.hd{gap:10px;height:auto;flex-wrap:wrap;padding:10px 0}
-  nav{order:3;width:100%}nav button{flex:1;padding:7px 6px;font-size:12px}
-  .hd-right{margin-left:auto}.card{padding:15px}
-  .kpis{grid-template-columns:repeat(2,1fr)}
+  html{-webkit-text-size-adjust:100%}
+  body{font-size:13px}
+  .wrap{padding:0 10px}
+  .hd{gap:8px;height:auto;flex-wrap:wrap;padding:8px 0 0;row-gap:6px}
+  .logo{font-size:15px;gap:7px}
+  .logo .mark{width:23px;height:23px;border-radius:6px;font-size:12px}
+  .logo .muted{display:none}
+  .hd-right{order:2;margin-left:auto;gap:8px;font-size:11px}
+  .hd-right>span:nth-child(2){display:none}
+  .refresh{padding:6px 10px;font-size:12px;min-height:32px}
+  nav{order:3;flex:0 0 100%;width:100%;gap:2px;padding-bottom:4px}
+  nav button{flex:1;padding:8px 2px;font-size:13px;min-height:36px;white-space:nowrap}
+  main{padding:14px 0 44px;min-height:calc(100vh - 110px)}
+  h2{font-size:18px;margin-bottom:4px}
+  .sub{font-size:12px}
+  .card{padding:12px!important;border-radius:12px;margin-bottom:12px}
+  .inputbox{flex:1 1 100%;min-width:0}
+  .inputbox input{font-size:16px;padding:10px 12px}
+  .row{gap:8px}
+  #btnAdd{flex:1 1 auto;min-height:42px}
+  #btnOcr{flex:0 0 auto;min-height:42px;padding:9px 12px}
+  .hint{font-size:11px;line-height:1.6;margin-top:7px}
+  .poolbar{gap:8px;margin-top:12px!important;align-items:flex-start}
+  .poolbar .row{gap:6px 10px;width:100%}
+  .poolbar .links{gap:2px 16px;width:auto}
+  .poolbar .sub{font-size:11.5px}
+  .link{display:inline-block;padding:4px 0;font-size:12px}
+  .idxbar{gap:6px;font-size:11px;margin-bottom:8px}
+  .idxbar .ib{padding:3px 7px}
+  .idxbar .tm{flex-basis:100%}
+  .mscroll{display:block}
+  .tblwrap{-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;border-radius:9px}
+  table{font-size:12px}
+  th,td{padding:6px 6px}
+  thead th{font-size:11px}
+  thead th .d{font-size:9.5px}
+  td.l.stickycol{max-width:102px;vertical-align:top;box-shadow:2px 0 6px rgba(15,23,42,.06);padding-right:24px}
+  td.l.stickycol .nm{display:block;max-width:82px;margin-left:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;color:var(--ink3);line-height:1.3;margin-top:1px}
+  td.l.stickycol .rowdel{position:absolute;top:6px;right:3px;margin:0;padding:2px 5px}
+  td.nm{max-width:94px}
+  td.g{min-width:64px}
+  td.g .grow{padding:6px 5px 5px}
+  td.g .glim{padding-bottom:5px}
+  td.g .gclose{padding-top:5px}
+  .gsmall,.graw{font-size:9.5px}
+  .dragh{font-size:11px;padding:2px 1px;margin-right:2px}
+  .rowdel{padding:3px 7px;font-size:13px;line-height:1.2}
+  .pill{font-size:10px;padding:2px 7px}
+  .monfoot{font-size:10.5px;line-height:1.7;margin-top:8px}
+  .drawer{width:100%!important;max-width:100%}
+  .dr-hd{padding:12px 14px;gap:8px}
+  .dr-hd #drTitle{font-size:16px!important}
+  .dr-hd .x{width:30px;height:30px;font-size:15px}
+  .dr-body{padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+  .kpis{grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:12px}
+  .kpi{padding:9px 10px}
+  .kpi .k{font-size:10.5px}
+  .kpi .v{font-size:17px}
+  .kpi .s{font-size:9.5px}
+  .note{font-size:11.5px;padding:10px 11px;line-height:1.7;margin-bottom:12px}
+  .dr-body table{font-size:11px}
+  .dr-body th,.dr-body td{padding:5px 5px}
+  .tabs{overflow-x:auto;gap:2px}
+  .tabs button{flex:1;white-space:nowrap;padding:9px 6px;font-size:13px}
+  .rule .box{padding:14px}
+  .formula{font-size:12px;padding:10px 8px;white-space:normal;line-height:1.55;word-break:break-word}
+  .rule ul{font-size:12.5px;line-height:1.8}
+  details summary{font-size:13px}
+  details p{font-size:12.5px}
+  .toast{bottom:calc(14px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center;font-size:12px}
+}
+@media(max-width:380px){
+  .wrap{padding:0 8px}
+  table{font-size:11.5px}
+  td.g{min-width:58px}
+  .gsmall,.graw{font-size:9px}
+  td.l.stickycol{max-width:88px}
+  td.l.stickycol .nm{max-width:80px}
+}
+/* 触摸设备：HTML5 拖拽不可用，隐藏拖动手柄避免误导 */
+@media(hover:none) and (pointer:coarse){
+  .dragh{display:none}
+  td.l.stickycol{padding-right:22px}
+  .rowdel{padding:4px 7px}
 }
 /* ---------- 大屏适配：大显示器下整体放大，不再显得偏小 ---------- */
 @media(min-width:1600px){
@@ -276,8 +358,8 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
     <div class="hint" id="hint">支持 <b>600519 / 贵州茅台 / GZMT</b> 等联想；批量用逗号、空格或换行分隔。数据存于本机浏览器，刷新不丢失。</div>
     <input type="file" id="ocrFile" accept="image/*" hidden>
     <div class="poolbar" style="margin-top:16px">
-      <span class="row" style="gap:14px">
-        <label class="sub" style="cursor:pointer"><input type="checkbox" id="autoRef" checked> 交易时段自动刷新</label>
+      <label class="sub" style="cursor:pointer"><input type="checkbox" id="autoRef" checked> 交易时段自动刷新</label>
+      <span class="row links" style="gap:14px">
         <span class="link" id="btnCopy">复制汇总</span>
         <span class="link" id="btnImportPre" title="读取同目录 preload.js，把其中的标的合并进对比池（不删除已有）">导入预载</span>
         <span class="link" id="btnImportBak" title="手动选择备份文件或 preload.js，把其中的标的合并进对比池（不删除已有）">导入备份</span>
@@ -1418,7 +1500,7 @@ function renderTable(){
     const badge=i===0&&dd?`<span class="today">${day1IsToday?'今日':'明日'}</span>`:'';
     return `<th>第${i+1}天${badge}${dd?`<span class="d">${dd.date.slice(5)} ${dd.wd}</span>`:''}</th>`;
   }).join('');
-  let h=`<div class="tblwrap"><table><thead><tr>
+  let h=`<div class="mscroll">← 左右滑动表格查看未来 10 个交易日 →</div><div class="tblwrap"><table><thead><tr>
     <th class="l stickycol">股票</th><th>最新收盘</th><th>当前涨幅</th><th>10日偏离</th><th>30日偏离</th><th>状态</th>${heads}
     </tr></thead><tbody>`;
   POOL.forEach(code=>{
