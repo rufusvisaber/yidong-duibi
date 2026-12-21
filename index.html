@@ -13,6 +13,7 @@
   --danger:#b91c1c; --danger-bg:#fee2e2; --ok:#15803d; --ok-bg:#dcfce7;
   --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.05);
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --hdh:62px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -87,7 +88,7 @@ h3{font-size:15px;font-weight:600;margin-bottom:10px}
 tr.dragging{opacity:.45}
 tr.dragging td{background:#eef2f7!important}
 .poolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
-.idxbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12px;margin-bottom:12px}
+.idxbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:12px;margin-bottom:12px;position:sticky;top:calc(var(--hdh) + 4px);z-index:20;background:#fff;padding:5px 0;margin-top:-5px;border-bottom:1px solid transparent}
 .idxbar .ib{display:inline-flex;align-items:baseline;gap:5px;background:var(--sunken);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
 .idxbar .ib .nm{color:var(--ink2);font-weight:600;font-size:11px}
 .idxbar .ib .px{font-family:var(--mono);font-weight:700}
@@ -106,6 +107,16 @@ thead th .today{display:inline-block;margin-left:3px;padding:0 3px;border-radius
 tbody tr:hover{background:#fafbfc}
 td.l,th.l{text-align:left}
 td.code{font-family:var(--mono);font-weight:600;color:var(--accent);cursor:pointer}
+.stockcell{position:sticky;left:0;background:#fff;z-index:1;min-width:146px;white-space:normal;vertical-align:middle}
+.stockcell .sn{display:inline-block;font-size:15px;font-weight:700;line-height:1.3;color:var(--ink);cursor:pointer;max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.stockcell .sn:hover{color:var(--accent)}
+.stockcell .sc{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);line-height:1.4;cursor:pointer}
+.stockcell .sp{font-family:var(--mono);font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;margin-top:1px}
+.stockcell .sp .sclose{color:var(--ink3);font-weight:500}
+.stockcell .rowdel{position:absolute;top:7px;right:4px;margin:0;padding:2px 5px}
+.stockcell .dragh{margin-right:2px}
+thead .stockcell{background:var(--sunken);z-index:3;vertical-align:middle}
+tbody tr:hover .stockcell{background:#fafbfc}
 td.nm{font-weight:600;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 td.g{font-family:var(--mono);font-weight:600;min-width:74px;cursor:pointer;border-left:1px solid #f0f2f5;padding:0;vertical-align:top;background:#fff}
 /* 上下两排各自独立配色：每排是一个整宽色块 */
@@ -172,6 +183,7 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
 @keyframes sp{to{transform:rotate(360deg)}}
 /* ---------- 移动端适配 ---------- */
 @media(max-width:820px){
+  :root{--hdh:78px}
   html{-webkit-text-size-adjust:100%}
   body{font-size:13px}
   .wrap{padding:0 10px}
@@ -208,9 +220,10 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   th,td{padding:6px 6px}
   thead th{font-size:11px}
   thead th .d{font-size:9.5px}
-  td.l.stickycol{max-width:102px;vertical-align:top;box-shadow:2px 0 6px rgba(15,23,42,.06);padding-right:24px}
-  td.l.stickycol .nm{display:block;max-width:82px;margin-left:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;color:var(--ink3);line-height:1.3;margin-top:1px}
-  td.l.stickycol .rowdel{position:absolute;top:6px;right:3px;margin:0;padding:2px 5px}
+  .stockcell{min-width:116px;max-width:128px;padding:6px 18px 5px 6px!important;box-shadow:2px 0 6px rgba(15,23,42,.06)}
+  .stockcell .sn{font-size:13px;max-width:96px}
+  .stockcell .sc,.stockcell .sp{font-size:9.5px}
+  .stockcell .rowdel{top:4px;right:2px;padding:2px 5px}
   td.nm{max-width:94px}
   td.g{min-width:64px}
   td.g .grow{padding:6px 5px 5px}
@@ -248,19 +261,19 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   table{font-size:11.5px}
   td.g{min-width:58px}
   .gsmall,.graw{font-size:9px}
-  td.l.stickycol{max-width:88px}
-  td.l.stickycol .nm{max-width:80px}
+  .stockcell{min-width:112px;max-width:120px}
 }
 /* 触摸设备：HTML5 拖拽不可用，隐藏拖动手柄避免误导 */
 @media(hover:none) and (pointer:coarse){
   .dragh{display:none}
-  td.l.stickycol{padding-right:22px}
+  .stockcell{padding-right:18px!important}
   .rowdel{padding:4px 7px}
 }
 /* ---------- 大屏适配：大显示器下整体放大，不再显得偏小 ---------- */
 @media(min-width:1600px){
   body{font-size:15px}
   .wrap{max-width:1740px;padding:0 30px}
+  :root{--hdh:68px}
   .hd{height:68px;gap:28px}
   .logo{font-size:19px}.logo .mark{width:29px;height:29px;font-size:14px}
   nav button{font-size:15px;padding:9px 16px}
@@ -277,6 +290,9 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   thead th{font-size:13.5px}
   thead th .d{font-size:11.5px}
   td.g{min-width:88px}
+  .stockcell{min-width:168px}
+  .stockcell .sn{font-size:17px;max-width:150px}
+  .stockcell .sc,.stockcell .sp{font-size:12.5px}
   .gsmall,.graw{font-size:11.5px}
   .pill{font-size:12px;padding:3px 10px}
   .tag{font-size:11px;padding:2px 6px}
@@ -308,6 +324,9 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   thead th{font-size:15px}
   thead th .d{font-size:12.5px}
   td.g{min-width:100px}
+  .stockcell{min-width:190px}
+  .stockcell .sn{font-size:19px;max-width:170px}
+  .stockcell .sc,.stockcell .sp{font-size:13.5px}
   .gsmall,.graw{font-size:12.5px}
   .pill{font-size:13px}
   .drawer{width:min(760px,94vw)}
@@ -1204,7 +1223,7 @@ function renderIdxBar(){
     const b=IDX_BY_CODE[ic],q=QUOTE.get(ic);
     const cls=q&&q.pct>0?'up':(q&&q.pct<0?'down':'');
     if(q&&q.time&&q.time>latest)latest=q.time;
-    h+=`<span class="ib" data-ic="${ic}" title="${esc(b?b.indexName:ic)} 实时行情"><span class="nm">${esc(b?b.indexName:ic)}</span>`+
+    h+=`<span class="ib" data-ic="${ic}" title="${esc(b?b.indexName:ic)} 实时行情"><span class="nm">${esc(b?(b.abbr||b.indexName):ic)}</span>`+
        `<span class="px ${cls}">${q&&q.price!=null?fmt(q.price,2):'—'}</span>`+
        `<span class="pc ${cls}">${q&&q.pct!=null?pct(q.pct):''}</span></span>`;
   });
@@ -1221,17 +1240,6 @@ async function refreshIdxLive(){
     await loadQuotes(list);
     syncIndexIntoData();
     renderIdxBar();
-    /* 仅刷新表格「当前涨幅」小字里的指数点位/涨幅与悬停提示，不整表重绘（保持滚动位置） */
-    POOL.forEach(c=>{
-      const d=DATA.get(c);if(!d||d.phase!=='ready')return;
-      const el=document.querySelector('[data-iq="'+c+'"]');
-      if(!el)return;
-      const iq=d.indexQuote||(d.board&&QUOTE.get(d.board.indexCode));
-      const ip=iq&&iq.pct!=null?iq.pct:(d.days&&d.days.length?d.days[d.days.length-1].indexPct:null);
-      el.textContent=idxAbbrOf(d)+' '+fmt(iq&&iq.price,2)+' '+pct(ip);
-      el.className='gsmall '+(ip>0?'up':(ip<0?'down':''));
-      const td=el.parentNode;if(td&&td.title!=null)td.title=td.title.replace(/指数同期 [^·]*/,'指数同期 '+fmt(iq&&iq.price,2)+' '+pct(ip)+' ');
-    });
   }catch(e){}
   idxLiveBusy=false;
 }
@@ -1501,29 +1509,28 @@ function renderTable(){
     return `<th>第${i+1}天${badge}${dd?`<span class="d">${dd.date.slice(5)} ${dd.wd}</span>`:''}</th>`;
   }).join('');
   let h=`<div class="mscroll">← 左右滑动表格查看未来 10 个交易日 →</div><div class="tblwrap"><table><thead><tr>
-    <th class="l stickycol">股票</th><th>当前涨幅<span class="d">最新收盘 · 指数</span></th><th>10日偏离</th><th>30日偏离</th><th>状态</th>${heads}
+    <th class="l stockcell">股票<span class="d">名称 · 代码 · 收 / 涨幅</span></th><th>10日偏离</th><th>30日偏离</th>${heads}
     </tr></thead><tbody>`;
   POOL.forEach(code=>{
     const d=DATA.get(code);
     if(!d||d.phase!=='ready'){
       const nm0=(d&&d.name)||NAME_CACHE.get(code)||'';
-      h+=`<tr data-code="${code}"><td class="l stickycol"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="code">${code}</span>${nm0&&nm0!==code?` <span class="nm">${esc(nm0)}</span>`:''}<button class="rowdel" data-del="${code}" title="移出对比池">×</button></td><td colspan="14" style="text-align:left;color:var(--ink3)">${d&&d.phase==='error'?'<span class="up">拉取失败：'+esc(d.err)+'</span>':'<span class="spin"></span>加载中…'}</td></tr>`;
+      const nmL=nm0&&nm0!==code?nm0:'';
+      h+=`<tr data-code="${code}"><td class="l stockcell"><span class="dragh" title="拖动调整顺序">⋮⋮</span>${nmL?`<span class="sn">${esc(nmL)}</span>`:''}<div class="sc">${code}</div><button class="rowdel" data-del="${code}" title="移出对比池">×</button></td><td colspan="12" style="text-align:left;color:var(--ink3)">${d&&d.phase==='error'?'<span class="up">拉取失败：'+esc(d.err)+'</span>':'<span class="spin"></span>加载中…'}</td></tr>`;
       return;
     }
-    const st=statusOf(d.sim,d.watch);
     const c10=d.sim.cur.dev10,c30=d.sim.cur.dev30;
-    const nm=d.name&&d.name!==code?` <span class="nm">${esc(d.name)}</span>`:'';
+    const dispName=(d.name&&d.name!==code)?d.name:code;
     const cp=d.quote&&d.quote.pct!=null?d.quote.pct:(d.days.length?d.days[d.days.length-1].pct:null);
-    const iq=d.indexQuote||(d.board&&QUOTE.get(d.board.indexCode))||null;
-    const ip=iq&&iq.pct!=null?iq.pct:(d.days.length?d.days[d.days.length-1].indexPct:null);
     const liveTip=d.quote&&d.quote.time?('报价时间 '+d.quote.time.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/,'$1-$2-$3 $4:$5')):'按日线收盘计算';
-    const iqCls=ip>0?'up':(ip<0?'down':'');
     const baseClose=fmt(d.days.length?d.sim.baseClose:null);
-    h+=`<tr data-code="${code}"><td class="l stickycol"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="code" data-open="${code}">${code}</span>${nm}<button class="rowdel" data-del="${code}" title="移出对比池">×</button></td>`+
-       `<td class="mono ${cp>0?'up':(cp<0?'down':'')}" title="${liveTip} · 最新收盘 ${baseClose} · 指数同期 ${iq&&iq.price!=null?fmt(iq.price,2)+' ':''}${pct(ip)}">${pct(cp)}<span class="gsmall">收 ${baseClose}</span><span class="gsmall ${iqCls}" data-iq="${code}">${idxCellHtml(d)}</span></td>`+
+    const cpCls=cp>0?'up':(cp<0?'down':'');
+    h+=`<tr data-code="${code}"><td class="l stockcell" title="${liveTip}"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="sn" data-open="${code}" title="点击查看逐日明细">${esc(dispName)}</span>`+
+       `<div class="sc" data-open="${code}">${code}</div>`+
+       `<div class="sp"><span class="sclose">收 ${baseClose}</span> <span class="${cpCls}">${pct(cp)}</span></div>`+
+       `<button class="rowdel" data-del="${code}" title="移出对比池">×</button></td>`+
        `<td class="mono ${c10!=null&&c10>=100?'up':(c10!=null&&c10<=-50?'down':'')}">${pct(c10)}</td>`+
-       `<td class="mono ${c30!=null&&c30>=200?'up':(c30!=null&&c30<=-70?'down':'')}">${pct(c30)}</td>`+
-       `<td><span class="pill ${st.cls}"${st.tip?` title="${esc(st.tip)}"`:''}>${st.txt}</span></td>`;
+       `<td class="mono ${c30!=null&&c30>=200?'up':(c30!=null&&c30<=-70?'down':'')}">${pct(c30)}</td>`;
     const full=d.fullSim||simulateFull(d.days,d.board,d.watch,10,{name:d.name,resets:d.sim.resets});
     const pctTxt=v=>(v>0?'+':'')+fmt(v)+'%';
     d.sim.days.forEach(day=>{
@@ -1550,7 +1557,7 @@ function renderTable(){
     h+='</tr>';
   });
   h+='</tbody></table></div>';
-  h+=`<div class="monfoot"><b>计算口径与参考工具一致</b>：未来十日每天最高安全涨幅（只防上涨红线，偏离按区间复合口径，指数假设持平；窗口重置优先按交易所严重异常波动公告，盘中首日从昨收起步）· <b>格子两行</b>：<b>上行＝安全推演</b>（第1天即达到当日异动上限，其后每日取不触发异动的最大安全涨幅 + 对应安全价；紧跟的括号为<b>无视涨停限制时当日可涨空间</b>，仅当大于涨停幅度时显示）；<b>下行＝以当前价收盘后的推演</b>（第1天以当前价收盘——未开盘/盘后为 0%，盘中为当前涨幅；其后每日仍按同一规则取当日最大安全涨幅，窗口逐日滚动，遇红线则压在触发价；紧跟的括号同为<b>无视涨停限制时当日可涨空间</b>，仅当大于当日安全涨幅时显示）· ST 按 5% 涨停 · 红涨绿跌 · 「当前涨幅」为实时行情（小字为基准指数同期涨幅）· 偏离值＝个股区间涨幅−指数同期涨幅 · <b>格子两排分别配色</b>：上行（安全推演）粉＝卡线、灰＝无空间、白＝可涨停；下行（以当前价收盘后推演）粉＝卡线、灰＝无空间、白＝可涨停、紫＝监管期，首日 0% 为灰、上涨红、下跌绿 · 点格子看逐日明细（含当前指数 ±1% 振幅下的当日空间）。</div>`;
+  h+=`<div class="monfoot"><b>计算口径与参考工具一致</b>：未来十日每天最高安全涨幅（只防上涨红线，偏离按区间复合口径，指数假设持平；窗口重置优先按交易所严重异常波动公告，盘中首日从昨收起步）· <b>格子两行</b>：<b>上行＝安全推演</b>（第1天即达到当日异动上限，其后每日取不触发异动的最大安全涨幅 + 对应安全价；紧跟的括号为<b>无视涨停限制时当日可涨空间</b>，仅当大于涨停幅度时显示）；<b>下行＝以当前价收盘后的推演</b>（第1天以当前价收盘——未开盘/盘后为 0%，盘中为当前涨幅；其后每日仍按同一规则取当日最大安全涨幅，窗口逐日滚动，遇红线则压在触发价；紧跟的括号同为<b>无视涨停限制时当日可涨空间</b>，仅当大于当日安全涨幅时显示）· ST 按 5% 涨停 · 红涨绿跌 · 股票列三行：名称 / 代码 / 「收 最新收盘 当前涨幅」（实时行情）· 基准指数（沪/深/创/科/北 简写）固定显示在表格上方，盘中自动刷新 · 偏离值＝个股区间涨幅−指数同期涨幅 · <b>格子两排分别配色</b>：上行（安全推演）粉＝卡线、灰＝无空间、白＝可涨停；下行（以当前价收盘后推演）粉＝卡线、灰＝无空间、白＝可涨停、紫＝监管期，首日 0% 为灰、上涨红、下跌绿 · 点格子看逐日明细（含当前指数 ±1% 振幅下的当日空间）。</div>`;
   box.innerHTML=h;
   box.querySelectorAll('td.g').forEach(td=>{
     td.onclick=()=>openDrawer(td.dataset.code,+td.dataset.i);
