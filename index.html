@@ -112,7 +112,8 @@ td.code{font-family:var(--mono);font-weight:600;color:var(--accent);cursor:point
 .stockcell .sn:hover{color:var(--accent)}
 .stockcell .sc{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);line-height:1.4;cursor:pointer}
 .stockcell .sp{font-family:var(--mono);font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;margin-top:1px}
-.stockcell .sp .sclose{color:var(--ink3);font-weight:500}
+.stockcell .sp .sclose{display:block;color:var(--ink3);font-weight:500}
+.stockcell .sp .spct{display:block}
 .stockcell .rowdel{position:absolute;top:7px;right:4px;margin:0;padding:2px 5px}
 .stockcell .dragh{margin-right:2px}
 thead .stockcell{background:var(--sunken);z-index:3;vertical-align:middle}
@@ -1509,7 +1510,7 @@ function renderTable(){
     return `<th>第${i+1}天${badge}${dd?`<span class="d">${dd.date.slice(5)} ${dd.wd}</span>`:''}</th>`;
   }).join('');
   let h=`<div class="mscroll">← 左右滑动表格查看未来 10 个交易日 →</div><div class="tblwrap"><table><thead><tr>
-    <th class="l stockcell">股票<span class="d">名称 · 代码 · 收 / 涨幅</span></th><th>10日偏离</th><th>30日偏离</th>${heads}
+    <th class="l stockcell">股票<span class="d">名称 · 代码 · 收 · 涨幅</span></th><th>10日偏离</th><th>30日偏离</th>${heads}
     </tr></thead><tbody>`;
   POOL.forEach(code=>{
     const d=DATA.get(code);
@@ -1527,7 +1528,7 @@ function renderTable(){
     const cpCls=cp>0?'up':(cp<0?'down':'');
     h+=`<tr data-code="${code}"><td class="l stockcell" title="${liveTip}"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="sn" data-open="${code}" title="点击查看逐日明细">${esc(dispName)}</span>`+
        `<div class="sc" data-open="${code}">${code}</div>`+
-       `<div class="sp"><span class="sclose">收 ${baseClose}</span> <span class="${cpCls}">${pct(cp)}</span></div>`+
+       `<div class="sp"><span class="sclose">收 ${baseClose}</span><span class="spct ${cpCls}">${pct(cp)}</span></div>`+
        `<button class="rowdel" data-del="${code}" title="移出对比池">×</button></td>`+
        `<td class="mono ${c10!=null&&c10>=100?'up':(c10!=null&&c10<=-50?'down':'')}">${pct(c10)}</td>`+
        `<td class="mono ${c30!=null&&c30>=200?'up':(c30!=null&&c30<=-70?'down':'')}">${pct(c30)}</td>`;
@@ -1557,7 +1558,7 @@ function renderTable(){
     h+='</tr>';
   });
   h+='</tbody></table></div>';
-  h+=`<div class="monfoot"><b>计算口径与参考工具一致</b>：未来十日每天最高安全涨幅（只防上涨红线，偏离按区间复合口径，指数假设持平；窗口重置优先按交易所严重异常波动公告，盘中首日从昨收起步）· <b>格子两行</b>：<b>上行＝安全推演</b>（第1天即达到当日异动上限，其后每日取不触发异动的最大安全涨幅 + 对应安全价；紧跟的括号为<b>无视涨停限制时当日可涨空间</b>，仅当大于涨停幅度时显示）；<b>下行＝以当前价收盘后的推演</b>（第1天以当前价收盘——未开盘/盘后为 0%，盘中为当前涨幅；其后每日仍按同一规则取当日最大安全涨幅，窗口逐日滚动，遇红线则压在触发价；紧跟的括号同为<b>无视涨停限制时当日可涨空间</b>，仅当大于当日安全涨幅时显示）· ST 按 5% 涨停 · 红涨绿跌 · 股票列三行：名称 / 代码 / 「收 最新收盘 当前涨幅」（实时行情）· 基准指数（沪/深/创/科/北 简写）固定显示在表格上方，盘中自动刷新 · 偏离值＝个股区间涨幅−指数同期涨幅 · <b>格子两排分别配色</b>：上行（安全推演）粉＝卡线、灰＝无空间、白＝可涨停；下行（以当前价收盘后推演）粉＝卡线、灰＝无空间、白＝可涨停、紫＝监管期，首日 0% 为灰、上涨红、下跌绿 · 点格子看逐日明细（含当前指数 ±1% 振幅下的当日空间）。</div>`;
+  h+=`<div class="monfoot"><b>计算口径与参考工具一致</b>：未来十日每天最高安全涨幅（只防上涨红线，偏离按区间复合口径，指数假设持平；窗口重置优先按交易所严重异常波动公告，盘中首日从昨收起步）· <b>格子两行</b>：<b>上行＝安全推演</b>（第1天即达到当日异动上限，其后每日取不触发异动的最大安全涨幅 + 对应安全价；紧跟的括号为<b>无视涨停限制时当日可涨空间</b>，仅当大于涨停幅度时显示）；<b>下行＝以当前价收盘后的推演</b>（第1天以当前价收盘——未开盘/盘后为 0%，盘中为当前涨幅；其后每日仍按同一规则取当日最大安全涨幅，窗口逐日滚动，遇红线则压在触发价；紧跟的括号同为<b>无视涨停限制时当日可涨空间</b>，仅当大于当日安全涨幅时显示）· ST 按 5% 涨停 · 红涨绿跌 · 股票列四行：名称 / 代码 / 收 最新收盘 / 当前涨幅（实时行情）· 基准指数（沪/深/创/科/北 简写）固定显示在表格上方，盘中自动刷新 · 偏离值＝个股区间涨幅−指数同期涨幅 · <b>格子两排分别配色</b>：上行（安全推演）粉＝卡线、灰＝无空间、白＝可涨停；下行（以当前价收盘后推演）粉＝卡线、灰＝无空间、白＝可涨停、紫＝监管期，首日 0% 为灰、上涨红、下跌绿 · 点格子看逐日明细（含当前指数 ±1% 振幅下的当日空间）。</div>`;
   box.innerHTML=h;
   box.querySelectorAll('td.g').forEach(td=>{
     td.onclick=()=>openDrawer(td.dataset.code,+td.dataset.i);
