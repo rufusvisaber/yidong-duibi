@@ -1501,13 +1501,13 @@ function renderTable(){
     return `<th>第${i+1}天${badge}${dd?`<span class="d">${dd.date.slice(5)} ${dd.wd}</span>`:''}</th>`;
   }).join('');
   let h=`<div class="mscroll">← 左右滑动表格查看未来 10 个交易日 →</div><div class="tblwrap"><table><thead><tr>
-    <th class="l stickycol">股票</th><th>最新收盘</th><th>当前涨幅</th><th>10日偏离</th><th>30日偏离</th><th>状态</th>${heads}
+    <th class="l stickycol">股票</th><th>当前涨幅<span class="d">最新收盘 · 指数</span></th><th>10日偏离</th><th>30日偏离</th><th>状态</th>${heads}
     </tr></thead><tbody>`;
   POOL.forEach(code=>{
     const d=DATA.get(code);
     if(!d||d.phase!=='ready'){
       const nm0=(d&&d.name)||NAME_CACHE.get(code)||'';
-      h+=`<tr data-code="${code}"><td class="l stickycol"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="code">${code}</span>${nm0&&nm0!==code?` <span class="nm">${esc(nm0)}</span>`:''}<button class="rowdel" data-del="${code}" title="移出对比池">×</button></td><td colspan="15" style="text-align:left;color:var(--ink3)">${d&&d.phase==='error'?'<span class="up">拉取失败：'+esc(d.err)+'</span>':'<span class="spin"></span>加载中…'}</td></tr>`;
+      h+=`<tr data-code="${code}"><td class="l stickycol"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="code">${code}</span>${nm0&&nm0!==code?` <span class="nm">${esc(nm0)}</span>`:''}<button class="rowdel" data-del="${code}" title="移出对比池">×</button></td><td colspan="14" style="text-align:left;color:var(--ink3)">${d&&d.phase==='error'?'<span class="up">拉取失败：'+esc(d.err)+'</span>':'<span class="spin"></span>加载中…'}</td></tr>`;
       return;
     }
     const st=statusOf(d.sim,d.watch);
@@ -1518,9 +1518,9 @@ function renderTable(){
     const ip=iq&&iq.pct!=null?iq.pct:(d.days.length?d.days[d.days.length-1].indexPct:null);
     const liveTip=d.quote&&d.quote.time?('报价时间 '+d.quote.time.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/,'$1-$2-$3 $4:$5')):'按日线收盘计算';
     const iqCls=ip>0?'up':(ip<0?'down':'');
+    const baseClose=fmt(d.days.length?d.sim.baseClose:null);
     h+=`<tr data-code="${code}"><td class="l stickycol"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="code" data-open="${code}">${code}</span>${nm}<button class="rowdel" data-del="${code}" title="移出对比池">×</button></td>`+
-       `<td class="mono">${fmt(d.days.length?d.sim.baseClose:null)}</td>`+
-       `<td class="mono ${cp>0?'up':(cp<0?'down':'')}" title="${liveTip} · 指数同期 ${iq&&iq.price!=null?fmt(iq.price,2)+' ':''}${pct(ip)}">${pct(cp)}<span class="gsmall ${iqCls}" data-iq="${code}">${idxCellHtml(d)}</span></td>`+
+       `<td class="mono ${cp>0?'up':(cp<0?'down':'')}" title="${liveTip} · 最新收盘 ${baseClose} · 指数同期 ${iq&&iq.price!=null?fmt(iq.price,2)+' ':''}${pct(ip)}">${pct(cp)}<span class="gsmall">收 ${baseClose}</span><span class="gsmall ${iqCls}" data-iq="${code}">${idxCellHtml(d)}</span></td>`+
        `<td class="mono ${c10!=null&&c10>=100?'up':(c10!=null&&c10<=-50?'down':'')}">${pct(c10)}</td>`+
        `<td class="mono ${c30!=null&&c30>=200?'up':(c30!=null&&c30<=-70?'down':'')}">${pct(c30)}</td>`+
        `<td><span class="pill ${st.cls}"${st.tip?` title="${esc(st.tip)}"`:''}>${st.txt}</span></td>`;
