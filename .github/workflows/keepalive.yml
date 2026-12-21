@@ -1,0 +1,53 @@
+name: Keep Alive
+
+# 定期往仓库提交一次心跳，保持仓库活跃：
+#   1) 避免 GitHub Pages 因长期无更新被停用
+#   2) 计划任务本身在 60 天无活动后会被自动关闭，自身提交可续命
+
+on:
+  schedule:
+    # 每 5 天 UTC 03:00（北京 11:00）跑一次
+    - cron: '0 3 */5 * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+# 防止上一次还没跑完又来一次
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 写入心跳时间戳与计数
+        run: |
+          set -euo pipefail
+          TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          CNT=$(( $(cat heartbeat.count 2>/dev/null || echo 0) + 1 ))
+          echo "$CNT" > heartbeat.count
+          {
+            printf 'count: %s\n' "$CNT"
+            printf 'last_run_utc: %s\n' "$TS"
+          } > heartbeat.txt
+          echo "第 $CNT 次心跳 @ $TS"
+
+      - name: 提交并推送
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add heartbeat.txt heartbeat.count
+          if git diff --cached --quiet; then
+            echo "没有变化，跳过提交"
+            exit 0
+          fi
+          git commit -m "chore(keepalive): heartbeat $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push
