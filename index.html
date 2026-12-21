@@ -107,14 +107,15 @@ thead th .today{display:inline-block;margin-left:3px;padding:0 3px;border-radius
 tbody tr:hover{background:#fafbfc}
 td.l,th.l{text-align:left}
 td.code{font-family:var(--mono);font-weight:600;color:var(--accent);cursor:pointer}
-.stockcell{position:sticky;left:0;background:#fff;z-index:1;width:140px;min-width:140px;max-width:140px;white-space:normal;vertical-align:middle}
+.stockcell{position:sticky;left:0;background:#fff;z-index:1;width:126px;min-width:126px;max-width:126px;white-space:normal;vertical-align:middle}
 .stockcell .sn{display:inline-block;font-size:15px;font-weight:700;line-height:1.3;color:var(--ink);cursor:pointer;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .stockcell .sn:hover{color:var(--accent)}
 .stockcell .sc{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);line-height:1.4;cursor:pointer;padding-left:6px}
 .stockcell .sp{font-family:var(--mono);font-size:11px;font-weight:600;line-height:1.4;white-space:nowrap;margin-top:1px;padding-left:6px}
 .stockcell .sp .sclose{display:block;color:var(--ink3);font-weight:500}
 .stockcell .sp .spct{display:block}
-.stockcell .rowdel{position:absolute;top:7px;right:4px;margin:0;padding:2px 5px}
+.opcell{width:40px;padding-left:4px!important;padding-right:6px!important}
+.opcell .rowdel{margin:0;padding:2px 5px}
 .stockcell .dragh{margin-right:2px}
 thead .stockcell{background:var(--sunken);z-index:3;vertical-align:middle}
 tbody tr:hover .stockcell{background:#fafbfc}
@@ -221,12 +222,12 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   th,td{padding:6px 6px}
   thead th{font-size:11px}
   thead th .d{font-size:9.5px}
-  .stockcell{width:108px;min-width:108px;max-width:108px;padding:6px 16px 5px 6px!important;box-shadow:2px 0 6px rgba(15,23,42,.06)}
+  .stockcell{width:98px;min-width:98px;max-width:98px;padding:6px 6px 5px 6px!important;box-shadow:2px 0 6px rgba(15,23,42,.06)}
   .stockcell .sn{font-size:13px;max-width:86px}
   .stockcell .sc,.stockcell .sp{padding-left:5px}
   thead .stockcell .d{display:none}
+  .opcell{width:34px;padding:6px 4px!important}
   .stockcell .sc,.stockcell .sp{font-size:9.5px}
-  .stockcell .rowdel{top:4px;right:2px;padding:2px 5px}
   td.nm{max-width:94px}
   td.g{min-width:64px}
   td.g .grow{padding:6px 5px 5px}
@@ -264,13 +265,13 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   table{font-size:11.5px}
   td.g{min-width:58px}
   .gsmall,.graw{font-size:9px}
-  .stockcell{width:104px;min-width:104px;max-width:104px}
+  .stockcell{width:94px;min-width:94px;max-width:94px}
   .stockcell .sn{max-width:82px}
 }
 /* 触摸设备：HTML5 拖拽不可用，隐藏拖动手柄避免误导 */
 @media(hover:none) and (pointer:coarse){
   .dragh{display:none}
-  .stockcell{padding-right:18px!important}
+  .stockcell{padding-right:6px!important}
   .rowdel{padding:4px 7px}
 }
 /* ---------- 大屏适配：大显示器下整体放大，不再显得偏小 ---------- */
@@ -294,7 +295,7 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   thead th{font-size:13.5px}
   thead th .d{font-size:11.5px}
   td.g{min-width:88px}
-  .stockcell{width:160px;min-width:160px;max-width:160px}
+  .stockcell{width:146px;min-width:146px;max-width:146px}
   .stockcell .sn{font-size:17px;max-width:130px}
   .stockcell .sc,.stockcell .sp{padding-left:7px}
   .stockcell .sc,.stockcell .sp{font-size:12.5px}
@@ -329,7 +330,7 @@ details p{padding:9px 2px 2px;color:var(--ink2);font-size:13px;line-height:1.85}
   thead th{font-size:15px}
   thead th .d{font-size:12.5px}
   td.g{min-width:100px}
-  .stockcell{width:182px;min-width:182px;max-width:182px}
+  .stockcell{width:166px;min-width:166px;max-width:166px}
   .stockcell .sn{font-size:19px;max-width:148px}
   .stockcell .sc,.stockcell .sp{font-size:13.5px}
   .gsmall,.graw{font-size:12.5px}
@@ -1514,14 +1515,14 @@ function renderTable(){
     return `<th>第${i+1}天${badge}${dd?`<span class="d">${dd.date.slice(5)} ${dd.wd}</span>`:''}</th>`;
   }).join('');
   let h=`<div class="mscroll">← 左右滑动表格查看未来 10 个交易日 →</div><div class="tblwrap"><table><thead><tr>
-    <th class="l stockcell">股票<span class="d">名称 · 代码 · 收 · 涨幅</span></th><th>10日偏离</th><th>30日偏离</th>${heads}
+    <th class="l stockcell">股票<span class="d">名称 · 代码 · 收 · 涨幅</span></th><th>10日偏离</th><th>30日偏离</th>${heads}<th class="opcell">操作</th>
     </tr></thead><tbody>`;
   POOL.forEach(code=>{
     const d=DATA.get(code);
     if(!d||d.phase!=='ready'){
       const nm0=(d&&d.name)||NAME_CACHE.get(code)||'';
       const nmL=nm0&&nm0!==code?nm0:'';
-      h+=`<tr data-code="${code}"><td class="l stockcell"><span class="dragh" title="拖动调整顺序">⋮⋮</span>${nmL?`<span class="sn">${esc(nmL)}</span>`:''}<div class="sc">${code}</div><button class="rowdel" data-del="${code}" title="移出对比池">×</button></td><td colspan="12" style="text-align:left;color:var(--ink3)">${d&&d.phase==='error'?'<span class="up">拉取失败：'+esc(d.err)+'</span>':'<span class="spin"></span>加载中…'}</td></tr>`;
+      h+=`<tr data-code="${code}"><td class="l stockcell"><span class="dragh" title="拖动调整顺序">⋮⋮</span>${nmL?`<span class="sn">${esc(nmL)}</span>`:''}<div class="sc">${code}</div></td><td colspan="13" style="text-align:left;color:var(--ink3)">${d&&d.phase==='error'?'<span class="up">拉取失败：'+esc(d.err)+'</span>':'<span class="spin"></span>加载中…'}</td></tr>`;
       return;
     }
     const c10=d.sim.cur.dev10,c30=d.sim.cur.dev30;
@@ -1532,8 +1533,7 @@ function renderTable(){
     const cpCls=cp>0?'up':(cp<0?'down':'');
     h+=`<tr data-code="${code}"><td class="l stockcell" title="${liveTip}"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="sn" data-open="${code}" title="点击查看逐日明细">${esc(dispName)}</span>`+
        `<div class="sc" data-open="${code}">${code}</div>`+
-       `<div class="sp"><span class="sclose">收 ${baseClose}</span><span class="spct ${cpCls}">${pct(cp)}</span></div>`+
-       `<button class="rowdel" data-del="${code}" title="移出对比池">×</button></td>`+
+       `<div class="sp"><span class="sclose">收 ${baseClose}</span><span class="spct ${cpCls}">${pct(cp)}</span></div></td>`+
        `<td class="mono ${c10!=null&&c10>=100?'up':(c10!=null&&c10<=-50?'down':'')}">${pct(c10)}</td>`+
        `<td class="mono ${c30!=null&&c30>=200?'up':(c30!=null&&c30<=-70?'down':'')}">${pct(c30)}</td>`;
     const full=d.fullSim||simulateFull(d.days,d.board,d.watch,10,{name:d.name,resets:d.sim.resets});
@@ -1559,6 +1559,7 @@ function renderTable(){
          `<span class="grow gclose ${fc}">${pctTxt(fg)}${showRaw2?`<span class="graw">(+${fmt(rg2)}%)</span>`:''}<span class="gsmall">≈${fmt(fp)}</span></span>`+
          `</td>`;
     });
+    h+=`<td class="opcell"><button class="rowdel" data-del="${code}" title="移出对比池">×</button></td>`;
     h+='</tr>';
   });
   h+='</tbody></table></div>';
