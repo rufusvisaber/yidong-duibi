@@ -1227,18 +1227,32 @@ function renderIdxBar(){
   const box=$('idxBar');if(!box)return;
   const list=idxCodesShown();
   let latest='';
+  list.forEach(ic=>{const q=QUOTE.get(ic);if(q&&q.time&&q.time>latest)latest=q.time});
+  const secs=Math.round(refreshIntervalMs()/1000);
+  const stTxt=refreshFail>=REFRESH_FAIL_LIMIT?`连续失败 ${refreshFail} 次，已降频为每 ${secs} 秒刷新`:`每 ${secs} 秒自动刷新`;
+  const tmTxt=(latest?'指数更新 '+hmsOf(latest)+' · ':'')+stTxt;
+  /* 盘中自动刷新：已存在同结构的指数条时只就地改数字/颜色，不重建 DOM，避免整条闪动 */
+  const ibs=[...box.querySelectorAll('.ib')];
+  const tm=box.querySelector('.tm');
+  if(ibs.length===list.length&&ibs.every((el,i)=>el.dataset.ic===list[i])&&tm){
+    ibs.forEach((el,i)=>{
+      const q=QUOTE.get(list[i]),cls=q&&q.pct>0?'up':(q&&q.pct<0?'down':'');
+      const px=el.querySelector('.px'),pc=el.querySelector('.pc');
+      if(px){const t=q&&q.price!=null?fmt(q.price,2):'—';if(px.textContent!==t)px.textContent=t;const c='px '+cls;if(px.className!==c)px.className=c}
+      if(pc){const t=q&&q.pct!=null?pct(q.pct):'';if(pc.textContent!==t)pc.textContent=t;const c='pc '+cls;if(pc.className!==c)pc.className=c}
+    });
+    if(tm.textContent!==tmTxt)tm.textContent=tmTxt;
+    return;
+  }
   let h=`<span style="font-weight:600;color:var(--ink2)">基准指数</span>`;
   list.forEach(ic=>{
     const b=IDX_BY_CODE[ic],q=QUOTE.get(ic);
     const cls=q&&q.pct>0?'up':(q&&q.pct<0?'down':'');
-    if(q&&q.time&&q.time>latest)latest=q.time;
     h+=`<span class="ib" data-ic="${ic}" title="${esc(b?b.indexName:ic)} 实时行情"><span class="nm">${esc(b?(b.abbr||b.indexName):ic)}</span>`+
        `<span class="px ${cls}">${q&&q.price!=null?fmt(q.price,2):'—'}</span>`+
        `<span class="pc ${cls}">${q&&q.pct!=null?pct(q.pct):''}</span></span>`;
   });
-  const secs=Math.round(refreshIntervalMs()/1000);
-  const stTxt=refreshFail>=REFRESH_FAIL_LIMIT?`连续失败 ${refreshFail} 次，已降频为每 ${secs} 秒刷新`:`每 ${secs} 秒自动刷新`;
-  h+=`<span class="tm">${latest?'指数更新 '+hmsOf(latest)+' · ':''}${stTxt}</span>`;
+  h+=`<span class="tm">${tmTxt}</span>`;
   box.innerHTML=h;
 }
 let idxLiveBusy=false;
@@ -1455,11 +1469,16 @@ async function loadOne(code,force=false){
   }
 }
 let loading=false;
-async function refreshData(force=false){
+async function refreshData(force=false,silent=false){
   if(loading)return true;loading=true;
-  $('loading').innerHTML='<span class="spin"></span>'+(mktAllCached()?'正在读取本地缓存并计算…':'正在拉取行情并计算…');
-  $('loading').style.display='block';$('btnRefresh').disabled=true;
-  renderTable();renderWarn();   // 立即占位，避免首屏空白
+  /* 盘中后台刷新：表格已完整渲染时走静默模式——不显示加载条、不重建表格，完成后只就地更新数字 */
+  const box0=$('tblBox');
+  const canSilent=!!silent&&!!box0.querySelector('table')&&box0.querySelectorAll('tbody tr[data-code]').length===POOL.length;
+  if(!canSilent){
+    $('loading').innerHTML='<span class="spin"></span>'+(mktAllCached()?'正在读取本地缓存并计算…':'正在拉取行情并计算…');
+    $('loading').style.display='block';$('btnRefresh').disabled=true;
+    renderTable();renderWarn();   // 立即占位，避免首屏空白
+  }
   const idxCodes=[...new Set(POOL.map(c=>detectBoard(c)&&detectBoard(c).indexCode).filter(Boolean))];
   /* 监控名单 / 实时报价 / 指数K线 三者并行，缩短等待 */
   let quotesOk=true;
@@ -1473,12 +1492,14 @@ async function refreshData(force=false){
   // 并发限制，保护接口；每只加载完即刷新表格，数据逐步呈现
   const queue=[...POOL];
   const workers=new Array(Math.min(4,Math.max(1,queue.length))).fill(0).map(async()=>{
-    while(queue.length){const c=queue.shift();if(c){await loadOne(c,force);renderTable()}}
+    while(queue.length){const c=queue.shift();if(c){await loadOne(c,force);if(!canSilent)renderTable()}}
   });
   await Promise.all(workers);
-  $('loading').style.display='none';$('btnRefresh').disabled=false;
+  if(!canSilent){$('loading').style.display='none';$('btnRefresh').disabled=false}
   $('upd').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
-  renderTable();renderWarn();
+  renderIdxBar();
+  if(canSilent){if(!patchTableLive())renderTable()}
+  else{renderTable();renderWarn()}
   loading=false;
   const anyReady=[...POOL].some(c=>{const d=DATA.get(c);return d&&d.phase==='ready'});
   return quotesOk&&anyReady;
@@ -1495,7 +1516,7 @@ function refreshIntervalMs(){return refreshFail>=REFRESH_FAIL_LIMIT?REFRESH_SLOW
 function refreshTick(){
   tickMkt();
   if(!inTradingWindow()||document.hidden||!POOL.length){refreshFail=0;return Promise.resolve(null)}
-  const job=$('autoRef').checked?refreshData(true):refreshIdxLive();
+  const job=$('autoRef').checked?refreshData(true,true):refreshIdxLive();
   return Promise.resolve(job).then(ok=>ok!==false).catch(()=>false);
 }
 async function autoRefreshLoop(){
@@ -1524,6 +1545,37 @@ function fullCellCls(fd){
   if(fd.capped)return 'pink';
   return 'none';
 }
+/* 股票列/日格展示数据（渲染与盘中就地更新共用同一套口径，保证不重绘也不偏差） */
+function stockViewInfo(d,code){
+  const c10=d.sim.cur.dev10,c30=d.sim.cur.dev30;
+  const dispName=(d.name&&d.name!==code)?d.name:code;
+  const cp=d.quote&&d.quote.pct!=null?d.quote.pct:(d.days.length?d.days[d.days.length-1].pct:null);
+  const liveTip=d.quote&&d.quote.time?('报价时间 '+d.quote.time.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/,'$1-$2-$3 $4:$5')):'按日线收盘计算';
+  const baseClose=fmt(d.days.length?d.sim.baseClose:null);
+  const cpCls=cp>0?'up':(cp<0?'down':'');
+  const c10Cls=c10!=null&&c10>=100?'up':(c10!=null&&c10<=-50?'down':'');
+  const c30Cls=c30!=null&&c30>=200?'up':(c30!=null&&c30<=-70?'down':'');
+  return {c10,c30,c10Cls,c30Cls,dispName,cp,cpCls,liveTip,baseClose};
+}
+const pctTxtOf=v=>(v>0?'+':'')+fmt(v)+'%';
+function dayCellView(d,full,day){
+  const fd=full.days[day.i-1]||null;
+  const sg=day.gain,sp=day.price;
+  const rg=rawRoom(d,day.i);
+  const showRaw=rg!=null&&rg>sg+0.005;
+  const fg=fd?fd.gain:0,fp=fd?fd.price:day.price;
+  const rg2=rawRoomFull(full,day.i);
+  const showRaw2=rg2!=null&&rg2>fg+0.005;
+  const ruleTip=day.ruleText&&day.ruleText!=='无'?' · '+day.ruleText:'';
+  const fcTip=fd&&!fd.first&&fd.ruleText&&fd.ruleText!=='无'?'（'+fd.ruleText+'）':'';
+  const uc=cellCls(day),fc=fullCellCls(fd);
+  return {
+    uc,fc,
+    glim:pctTxtOf(sg)+(showRaw?`<span class="graw">(+${fmt(rg)}%)</span>`:'')+`<span class="gsmall">≈${fmt(sp)}</span>`,
+    gclose:pctTxtOf(fg)+(showRaw2?`<span class="graw">(+${fmt(rg2)}%)</span>`:'')+`<span class="gsmall">≈${fmt(fp)}</span>`,
+    title:`第${day.i}天 ${day.date} · 上行：安全推演（首日达当日异动上限，其后每日最大安全涨幅）${pctTxtOf(sg)}（≈${fmt(sp)}）${showRaw?`，括号内为无视涨停限制的最大涨幅 +${fmt(rg)}%`:''}${ruleTip} · 下行：以当前价收盘后的推演（第1天按当前价收盘${fd?' '+fd.date.slice(5):''}，其后每日最大安全涨幅）${pctTxtOf(fg)}（≈${fmt(fp)}）${showRaw2?`，括号内为当日无视涨停限制的最大涨幅 +${fmt(rg2)}%`:''}${fcTip}`
+  };
+}
 function renderTable(){
   const box=$('tblBox');
   renderIdxBar();
@@ -1547,38 +1599,19 @@ function renderTable(){
       h+=`<tr data-code="${code}"><td class="l stockcell"><span class="dragh" title="拖动调整顺序">⋮⋮</span>${nmL?`<span class="sn">${esc(nmL)}</span>`:''}<div class="sc">${code}</div></td><td colspan="13" style="text-align:left;color:var(--ink3)">${d&&d.phase==='error'?'<span class="up">拉取失败：'+esc(d.err)+'</span>':'<span class="spin"></span>加载中…'}</td></tr>`;
       return;
     }
-    const c10=d.sim.cur.dev10,c30=d.sim.cur.dev30;
-    const dispName=(d.name&&d.name!==code)?d.name:code;
-    const cp=d.quote&&d.quote.pct!=null?d.quote.pct:(d.days.length?d.days[d.days.length-1].pct:null);
-    const liveTip=d.quote&&d.quote.time?('报价时间 '+d.quote.time.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/,'$1-$2-$3 $4:$5')):'按日线收盘计算';
-    const baseClose=fmt(d.days.length?d.sim.baseClose:null);
-    const cpCls=cp>0?'up':(cp<0?'down':'');
-    h+=`<tr data-code="${code}"><td class="l stockcell" title="${liveTip}"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="sn" data-open="${code}" title="点击查看逐日明细">${esc(dispName)}</span>`+
+    const v=stockViewInfo(d,code);
+    h+=`<tr data-code="${code}"><td class="l stockcell" title="${v.liveTip}"><span class="dragh" title="拖动调整顺序">⋮⋮</span><span class="sn" data-open="${code}" title="点击查看逐日明细">${esc(v.dispName)}</span>`+
        `<div class="sc" data-open="${code}">${code}</div>`+
-       `<div class="sp"><span class="sclose">收 ${baseClose}</span><span class="spct ${cpCls}">${pct(cp)}</span></div></td>`+
-       `<td class="mono ${c10!=null&&c10>=100?'up':(c10!=null&&c10<=-50?'down':'')}">${pct(c10)}</td>`+
-       `<td class="mono ${c30!=null&&c30>=200?'up':(c30!=null&&c30<=-70?'down':'')}">${pct(c30)}</td>`;
+       `<div class="sp"><span class="sclose">收 ${v.baseClose}</span><span class="spct ${v.cpCls}">${pct(v.cp)}</span></div></td>`+
+       `<td class="mono ${v.c10Cls}">${pct(v.c10)}</td>`+
+       `<td class="mono ${v.c30Cls}">${pct(v.c30)}</td>`;
     const full=d.fullSim||simulateFull(d.days,d.board,d.watch,10,{name:d.name,resets:d.sim.resets});
-    const pctTxt=v=>(v>0?'+':'')+fmt(v)+'%';
     d.sim.days.forEach(day=>{
-      /* 上行（第一排）：安全推演——第1天即达到当日异动上限，其后每日沿同一约束取最大安全涨幅（与参考工具同口径）；
-         紧跟的括号为无视涨停限制时当日可涨空间（仅在大于涨停幅度时显示）。
-         下行（第二排）：以当前价收盘后的推演——第1天以当前价收盘（未开盘/盘后=0%，盘中=当前涨幅），
-         其后每日仍按同一规则取当日最大安全涨幅（窗口逐日滚动）。 */
-      const fd=full.days[day.i-1]||null;
-      const sg=day.gain,sp=day.price;
-      const rg=rawRoom(d,day.i);
-      const showRaw=rg!=null&&rg>sg+0.005;
-      const fg=fd?fd.gain:0,fp=fd?fd.price:day.price;
-      /* 下行同样带括号：该路径下当日无视涨停限制的最大可涨空间（仅当大于当日安全涨幅时显示，与上行同规则） */
-      const rg2=rawRoomFull(full,day.i);
-      const showRaw2=rg2!=null&&rg2>fg+0.005;
-      const ruleTip=day.ruleText&&day.ruleText!=='无'?' · '+day.ruleText:'';
-      const fcTip=fd&&!fd.first&&fd.ruleText&&fd.ruleText!=='无'?'（'+fd.ruleText+'）':'';
-      const uc=cellCls(day),fc=fullCellCls(fd);
-      h+=`<td class="g" data-code="${code}" data-i="${day.i}" title="第${day.i}天 ${day.date} · 上行：安全推演（首日达当日异动上限，其后每日最大安全涨幅）${pctTxt(sg)}（≈${fmt(sp)}）${showRaw?`，括号内为无视涨停限制的最大涨幅 +${fmt(rg)}%`:''}${ruleTip} · 下行：以当前价收盘后的推演（第1天按当前价收盘${fd?' '+fd.date.slice(5):''}，其后每日最大安全涨幅）${pctTxt(fg)}（≈${fmt(fp)}）${showRaw2?`，括号内为当日无视涨停限制的最大涨幅 +${fmt(rg2)}%`:''}${fcTip}">`+
-         `<span class="grow glim ${uc}">${pctTxt(sg)}${showRaw?`<span class="graw">(+${fmt(rg)}%)</span>`:''}<span class="gsmall">≈${fmt(sp)}</span></span>`+
-         `<span class="grow gclose ${fc}">${pctTxt(fg)}${showRaw2?`<span class="graw">(+${fmt(rg2)}%)</span>`:''}<span class="gsmall">≈${fmt(fp)}</span></span>`+
+      /* 上行=安全推演，下行=以当前价收盘后的推演；两排文案/配色由 dayCellView 统一生成 */
+      const dv=dayCellView(d,full,day);
+      h+=`<td class="g" data-code="${code}" data-i="${day.i}" title="${dv.title}">`+
+         `<span class="grow glim ${dv.uc}">${dv.glim}</span>`+
+         `<span class="grow gclose ${dv.fc}">${dv.gclose}</span>`+
          `</td>`;
     });
     h+=`<td class="opcell"><button class="rowdel" data-del="${code}" title="移出对比池">×</button></td>`;
@@ -1597,6 +1630,52 @@ function renderTable(){
     b.onclick=e=>{e.stopPropagation();removeFromPool(b.dataset.del)};
   });
   bindRowDrag(box);
+}
+
+/* 盘中静默刷新：仅就地更新数字/颜色/悬停文案，保持原有 DOM 与滚动位置（不重建表格） */
+function patchTableLive(){
+  const box=$('tblBox'),tbl=box&&box.querySelector('table');
+  if(!tbl)return false;
+  const trs=[...tbl.querySelectorAll('tbody tr[data-code]')];
+  if(trs.length!==POOL.length||!POOL.length)return false;
+  for(let i=0;i<POOL.length;i++){
+    const code=POOL[i],d=DATA.get(code),tr=trs[i];
+    if(!d||d.phase!=='ready'||tr.dataset.code!==code||d.sim.days.length!==10)return false;
+    if(tr.children.length!==14||!tr.children[0].classList.contains('stockcell')||tr.querySelector('td[colspan]'))return false;
+  }
+  /* 表头日期/今日·明日标记跨日变化时退回重建，盘中同一交易日内保持不变 */
+  const ths=[...tbl.querySelectorAll('thead th')],hd0=DATA.get(POOL[0]).sim.days;
+  if(ths.length!==14)return false;
+  for(let k=0;k<10;k++){
+    const el=ths[3+k]&&ths[3+k].querySelector('.d');
+    const want=hd0[k]?hd0[k].date.slice(5)+' '+hd0[k].wd:'';
+    if((el?el.textContent:'')!==want)return false;
+    if(k===0){const bd=ths[3].querySelector('.today');if(!bd||bd.textContent!==(DATA.get(POOL[0]).sim.todayIsFirst?'今日':'明日'))return false}
+  }
+  trs.forEach((tr,i)=>{
+    const code=POOL[i],d=DATA.get(code),tds=tr.children;
+    const v=stockViewInfo(d,code);
+    const td0=tds[0];
+    if(td0.title!==v.liveTip)td0.title=v.liveTip;
+    const sn=td0.querySelector('.sn');if(sn&&sn.textContent!==v.dispName)sn.textContent=v.dispName;
+    const sclose=td0.querySelector('.sclose'),closeTxt='收 '+v.baseClose;
+    if(sclose&&sclose.textContent!==closeTxt)sclose.textContent=closeTxt;
+    const spct=td0.querySelector('.spct');
+    if(spct){const cls='spct'+(v.cpCls?' '+v.cpCls:'');if(spct.className!==cls)spct.className=cls;const t=pct(v.cp);if(spct.textContent!==t)spct.textContent=t}
+    const setDev=(td,cls,txt)=>{const c='mono'+(cls?' '+cls:'');if(td.className!==c)td.className=c;if(td.textContent!==txt)td.textContent=txt};
+    setDev(tds[1],v.c10Cls,pct(v.c10));
+    setDev(tds[2],v.c30Cls,pct(v.c30));
+    const full=d.fullSim||simulateFull(d.days,d.board,d.watch,10,{name:d.name,resets:d.sim.resets});
+    d.sim.days.forEach((day,k)=>{
+      const td=tds[3+k];if(!td||!td.classList.contains('g'))return;
+      const dv=dayCellView(d,full,day);
+      const gl=td.children[0],gc=td.children[1];
+      if(gl){const c='grow glim '+dv.uc;if(gl.className!==c)gl.className=c;if(gl.innerHTML!==dv.glim)gl.innerHTML=dv.glim}
+      if(gc){const c='grow gclose '+dv.fc;if(gc.className!==c)gc.className=c;if(gc.innerHTML!==dv.gclose)gc.innerHTML=dv.gclose}
+      if(td.title!==dv.title)td.title=dv.title;
+    });
+  });
+  return true;
 }
 
 /* 拖动行调整对比池顺序：拖动过程中直接移动 DOM 行，松手后按 DOM 顺序回写 POOL 并保存 */
@@ -1807,7 +1886,7 @@ document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{
   $('page-'+b.dataset.page).classList.add('on');
   if(b.dataset.page==='warn'&&!WARN_DATA.severe.length&&!WARN_DATA.risk.length)loadWarn();
 });
-$('btnRefresh').onclick=()=>refreshData(true);
+$('btnRefresh').onclick=()=>refreshData(true,true);
 let toastTimer;
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),2400)}
 $('btnCopy').onclick=()=>{
