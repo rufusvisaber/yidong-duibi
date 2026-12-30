@@ -1736,6 +1736,9 @@ function openDrawer(code,i){
   $('drTitle').innerHTML=`${esc(d.name)} <span class="mono" style="font-size:14px;color:var(--accent)">${code}</span>`;
   $('drSub').innerHTML=`${d.board.label}${isSTName(d.name)?'（ST）':''} · 基准 ${d.board.indexName} · 涨跌幅 ±${d.sim.limitPct}% · 数据截至 ${d.sim.baseDate}`;
   const cur=d.sim.cur;
+  /* 个股详情展开到未来 20 个交易日（主表仍显示前 10 天） */
+  const DN=20;
+  const s20=simulate(d.days,d.board,d.watch||null,DN,{name:d.name,resets:d.sim.resets});
   let h='';
   if(d.watch&&d.sim.baseDate<=d.watch.endDate&&d.sim.baseDate>=d.watch.startDate){
     h+=`<div class="note warn"><b>重点监控期：</b>${d.watch.startDate} ~ ${d.watch.endDate}（${d.watch.reason}）· 期内涨多少都算异动</div>`;
@@ -1759,7 +1762,7 @@ function openDrawer(code,i){
   }
   const anSrc=an.notice!=null?('交易所异动公告'+(an.notice?'：'+an.notice:'')):'逐日扫描';
   const room=roomOf(d.sim);
-  h+=`<div class="note">近10日同向异动：上涨 <b>${an.up}</b> 次 / 下跌 <b>${an.down}</b> 次（上限 ${d.board.severeCount10d} 次；按${anSrc}）· 首次卡线 ${d.sim.firstCap?'第'+d.sim.firstCap+'天（'+fmt(d.sim.firstGain)+'%）':'10日内不卡线'}<br>推演假设（与参考工具一致）：自 ${d.sim.baseDate} 起未来指数按最新收盘持平、偏离按区间复合口径逐日滚动计算${d.resetsSource==='notice'?'；窗口重置按交易所严重异常波动公告日':'；窗口重置由历史逐日扫描推定'}。${d.sim.todayIsFirst?'首日为今日：盘中按昨日收盘为起点推演今日最高安全涨幅。':''}</div>`;
+  h+=`<div class="note">近10日同向异动：上涨 <b>${an.up}</b> 次 / 下跌 <b>${an.down}</b> 次（上限 ${d.board.severeCount10d} 次；按${anSrc}）· 首次卡线 ${s20.firstCap?'第'+s20.firstCap+'天（'+fmt(s20.firstGain)+'%）':DN+'日内不卡线'}<br>推演假设（与参考工具一致）：自 ${d.sim.baseDate} 起未来 ${DN} 个交易日指数按最新收盘持平、偏离按区间复合口径逐日滚动计算${d.resetsSource==='notice'?'；窗口重置按交易所严重异常波动公告日':'；窗口重置由历史逐日扫描推定'}。${d.sim.todayIsFirst?'首日为今日：盘中按昨日收盘为起点推演今日最高安全涨幅。':''}</div>`;
   /* 当日剩余空间 + 指数波动敏感度：指数每涨跌 1%，个股当日可涨空间相应 ±1pp */
   h+=`<div class="kpis">
     <div class="kpi"><div class="k">当日剩余空间（取紧）</div><div class="v ${room.up!=null&&room.up<=0?'up':''}">${pp(room.up)}</div><div class="s">10日还差 ${room.r10==null?'—':fmt(Math.max(0,room.r10),0)}pp · 30日还差 ${room.r30==null?'—':fmt(Math.max(0,room.r30),0)}pp</div></div>
@@ -1792,7 +1795,7 @@ function openDrawer(code,i){
   });
   h+=`</tbody></table></div>`;
   h+=`<div class="tblwrap"><table><thead><tr><th>日</th><th>日期</th><th>昨收</th><th>安全涨幅</th><th>安全价</th><th>10日偏离</th><th>30日偏离</th><th>触发规则</th></tr></thead><tbody>`;
-  d.sim.days.forEach(day=>{
+  s20.days.forEach(day=>{
     const cls=day.inWatch?'watch':(day.noSpace?'zero':(day.capped?'pink':'none'));
     h+=`<tr><td>第${day.i}天</td><td>${day.date.slice(5)} ${day.wd}</td><td class="mono">${fmt(day.prev)}</td>`+
        `<td class="${day.gain>0?'up':''}"><b>${day.gain>0?'+':''}${fmt(day.gain)}%</b></td>`+
@@ -1803,8 +1806,8 @@ function openDrawer(code,i){
   });
   h+='</tbody></table></div>';
   /* 备选推演（对应主表下行）：第1天按当前价收盘，其后每日仍按同一规则取当日最大安全涨幅 */
-  const full=d.fullSim||simulateFull(d.days,d.board,d.watch,10,{name:d.name,resets:d.sim.resets});
-  h+=`<div class="note" style="margin-top:16px">以当前价收盘后的推演（对应主表下行）：<b>第1天按当前价收盘（${full.firstDate.slice(5)}，未开盘/盘后为 0%，盘中为当前涨幅），从第2天起每个交易日仍按与上方相同的规则取当日最大安全涨幅（尽量打满 ${full.limitPct}%，遇红线就压在触发价；窗口滚动后后续仍可继续）</b>、基准指数按最新点位不变。${full.firstCapDay?`首个卡线日：<b class="up">第${full.firstCapDay}天（+${fmt(full.firstCapGain)}%，${full.hitRule}）</b>，之后每日仍有独立空间。`:'10日内每日均可打满涨停。'}</div>`;
+  const full=simulateFull(d.days,d.board,d.watch||null,DN,{name:d.name,resets:d.sim.resets});
+  h+=`<div class="note" style="margin-top:16px">以当前价收盘后的推演（对应主表下行，展开到未来 ${DN} 个交易日）：<b>第1天按当前价收盘（${full.firstDate.slice(5)}，未开盘/盘后为 0%，盘中为当前涨幅），从第2天起每个交易日仍按与上方相同的规则取当日最大安全涨幅（尽量打满 ${full.limitPct}%，遇红线就压在触发价；窗口滚动后后续仍可继续）</b>、基准指数按最新点位不变。${full.firstCapDay?`首个卡线日：<b class="up">第${full.firstCapDay}天（+${fmt(full.firstCapGain)}%，${full.hitRule}）</b>，之后每日仍有独立空间。`:DN+'个交易日内每日均可打满涨停。'}</div>`;
   h+=`<div class="tblwrap"><table><thead><tr><th>日</th><th>日期</th><th>昨收</th><th>收盘价</th><th>当日涨幅</th><th>累计涨幅</th><th>10日偏离</th><th>30日偏离</th><th>状态</th></tr></thead><tbody>`;
   let cum=1;
   full.days.forEach(day=>{
