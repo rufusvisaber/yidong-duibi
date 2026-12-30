@@ -626,7 +626,19 @@ const klineCache=new Map();   // key -> {ts, rows}
 function cacheGet(k,ttl=45000){const v=klineCache.get(k);return v&&Date.now()-v.ts<ttl?v.rows:null}
 /* 收盘后行情不再变化：按交易日把K线/报价持久化，当日重复打开或刷新直接读本地，不再请求。
    交易时段（含盘前竞价）不落盘，仍走内存短缓存，保证实时。 */
-const MKT_KEY='yd_mkt_daycache_v1';
+const MKT_KEY='yd_mkt_daycache_v2';   // v2：只在确认收盘后写入，避免把盘中快照当收盘价持久化
+/* 预设存档/旧键清理：旧版可能被盘中报价污染，直接丢弃 */
+try{localStorage.removeItem('yd_mkt_daycache_v1')}catch(e){}
+/* 收盘后缓存只认「已收盘定格」的报价：日期必须等于该交易日，且时间不早于 15:00，避免盘中快照被当成收盘价复用 */
+function quoteIsFinalFor(q,label){
+  if(!q||q.date!==label)return false;
+  const t=String(q.time||'');
+  if(t.length>=12){
+    const hm=+t.slice(8,10)*60+ +t.slice(10,12);
+    if(hm<15*60)return false;
+  }
+  return true;
+}
 /* 最近一个已收盘的交易日（跳过周末与节假日），用于盘前/凌晨/周末对齐行情缓存 */
 function prevTradeDay(d){
   const x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12,0,0,0);
@@ -1166,40 +1178,50 @@ function parseQuoteVar(full,v){
 async function loadQuotes(fulls){
   const need=[...new Set(fulls.filter(f=>/^(sh|sz|bj)\d{6}$/.test(f)))];
   if(!need.length)return true;
-  /* 收盘后：报价已定格，直接读当日缓存，不再发网络请求 */
+  /* 收盘后：报价已定格，直接读当日缓存，不再发网络请求（必须是 15:00 后的收盘定格报价） */
   const mb=marketBucket();
+  let hits=0;
   if(mb.persist){
     const dc=readMktCache();
     if(dc&&dc.quotes){
-      let hit=0;
-      need.forEach(f=>{const q=dc.quotes[f];if(q&&q.date===mb.label){QUOTE.set(f,q);
-        if(/^(sh|sz|bj)\d{6}$/.test(f))rememberName(f.slice(2),q.name||'');hit++}});
-      if(hit===need.length)return true;
+      need.forEach(f=>{const q=dc.quotes[f];if(quoteIsFinalFor(q,mb.label)){QUOTE.set(f,q);hits++;
+        if(/^(sh|sz|bj)\d{6}$/.test(f))rememberName(f.slice(2),q.name||'')}});
+      if(hits===need.length)return true;
     }
   }
-  await new Promise(res=>{
-    const s=document.createElement('script');let done=false;
-    const fin=()=>{if(done)return;done=true;clearTimeout(to);if(s.parentNode)s.parentNode.removeChild(s);res()};
-    const to=setTimeout(fin,10000);
-    s.charset='GBK';s.onload=fin;s.onerror=fin;
-    s.src='https://qt.gtimg.cn/q='+need.join(',');
-    need.forEach(f=>{try{delete window['v_'+f]}catch(_){window['v_'+f]=undefined}});
-    document.head.appendChild(s);
-  });
+  /* 未命中缓存的代码：先清掉内存里可能残留的旧快照（如盘中打开页面留下的报价），
+     网络失败时宁可退回日线计算，也不沿用盘中旧值 */
+  const pending=need.filter(f=>!(mb.persist&&quoteIsFinalFor(QUOTE.get(f),mb.label)));
+  pending.forEach(f=>QUOTE.delete(f));
+  if(pending.length){
+    await new Promise(res=>{
+      const s=document.createElement('script');let done=false;
+      const fin=()=>{if(done)return;done=true;clearTimeout(to);if(s.parentNode)s.parentNode.removeChild(s);res()};
+      const to=setTimeout(fin,10000);
+      s.charset='GBK';s.onload=fin;s.onerror=fin;
+      s.src='https://qt.gtimg.cn/q='+pending.join(',')+'&_='+Date.now();   // 防移动端/CDN 缓存旧报价
+      pending.forEach(f=>{try{delete window['v_'+f]}catch(_){window['v_'+f]=undefined}});
+      document.head.appendChild(s);
+    });
+  }
   let got=0;
-  need.forEach(f=>{
+  pending.forEach(f=>{
     const q=parseQuoteVar(f,window['v_'+f]);
     if(q)got++;
     try{delete window['v_'+f]}catch(_){window['v_'+f]=undefined}
   });
-  /* 收盘后把报价落盘，供当日后续刷新复用 */
+  /* 收盘后把报价落盘，供当日后续刷新复用；只写本轮真正取到的收盘定格报价，失败/盘中值一律不写 */
   if(mb.persist){
     const dc=readMktCache(),base=mktCacheFor(dc,mb.label)?dc:{bucket:mb.label,klines:{},quotes:{}};
-    base.bucket=mb.label;
-    need.forEach(f=>{const q=QUOTE.get(f);if(q)base.quotes[f]={...q,name:NAME_CACHE.get(f.slice(2))||''}});
+    base.bucket=mb.label;base.quotes=base.quotes||{};
+    pending.forEach(f=>{
+      const q=QUOTE.get(f);
+      if(quoteIsFinalFor(q,mb.label))base.quotes[f]={...q,name:NAME_CACHE.get(f.slice(2))||''};
+      else delete base.quotes[f];
+    });
     writeMktCache(base.bucket,base.klines,base.quotes);
   }
-  return got===need.length;
+  return need.every(f=>{const q=QUOTE.get(f);return mb.persist?quoteIsFinalFor(q,mb.label):!!q});
 }
 
 /* ---------- 基准指数实时条（盘中每 15 秒刷新点位/涨跌幅） ---------- */
